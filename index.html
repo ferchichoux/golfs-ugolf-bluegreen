@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Carte des golfs UGOLF & Bluegreen</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+:root { --ugolf:#218739; --blue:#1f65c9; }
+body { margin:0; font-family: Arial, sans-serif; background:#f7f7f7; color:#222; }
+header { padding:16px 20px; background:#fff; border-bottom:1px solid #ddd; }
+h1 { margin:0; font-size:22px; }
+.controls { display:flex; gap:10px; flex-wrap:wrap; margin-top:10px; align-items:center; }
+input[type="search"] { padding:10px; min-width:260px; border:1px solid #bbb; border-radius:6px; }
+button, label { background:#fff; border:1px solid #ccc; padding:9px 11px; border-radius:6px; cursor:pointer; }
+button.active { background:#222; color:#fff; }
+.layout { display:grid; grid-template-columns: 1fr 380px; height: calc(100vh - 105px); }
+#map { height:100%; }
+aside { overflow:auto; background:#fff; border-left:1px solid #ddd; padding:12px; }
+.card { border-bottom:1px solid #eee; padding:8px 4px; cursor:pointer; }
+.card:hover { background:#f2f6ff; }
+.badge { color:#fff; border-radius:50%; display:inline-flex; width:26px; height:26px; align-items:center; justify-content:center; font-weight:bold; margin-right:8px; }
+.UGOLF { background:var(--ugolf); }
+.Bluegreen { background:var(--blue); }
+.num-marker { color:white; width:28px; height:28px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:bold; border:2px solid white; box-shadow:0 1px 4px rgba(0,0,0,.45); }
+.small { color:#666; font-size:13px; margin-top:6px; }
+@media (max-width: 850px) { .layout { grid-template-columns:1fr; height:auto; } #map { height:65vh; } aside { height:35vh; } }
+</style>
+</head>
+<body>
+<header>
+<h1>Carte des 68 golfs UGOLF & Bluegreen</h1>
+<div class="small">Contrôle : 68 numéros uniques, de 1 à 68. Repères : 20 = Toulouse Lou Verdaï, 21 = Béthemont, 23 = Verrières-le-Buisson.</div>
+<div class="controls">
+<input id="search" type="search" placeholder="Rechercher par numéro ou nom...">
+<button id="showAll" class="active">Tous</button>
+<label><input type="checkbox" id="ugolf" checked> UGOLF</label>
+<label><input type="checkbox" id="bluegreen" checked> Bluegreen</label>
+<button id="viewFrance">Vue France</button>
+<button id="viewIdf">Zoom Île-de-France</button>
+<button id="viewOuest">Zoom Ouest parisien</button>
+</div>
+</header>
+<div class="layout">
+<div id="map"></div>
+<aside id="list"></aside>
+</div>
+<script>
+const data = [{"num": 1, "nom": "UGOLF Rouen la Forêt Verte", "reseau": "UGOLF", "lon": 1.102, "lat": 49.497}, {"num": 2, "nom": "UGOLF des Trois Vallons", "reseau": "UGOLF", "lon": 5.25, "lat": 45.62}, {"num": 3, "nom": "UGOLF Coudray-Montceaux", "reseau": "UGOLF", "lon": 2.48, "lat": 48.56}, {"num": 4, "nom": "UGOLF Buc-Toussus", "reseau": "UGOLF", "lon": 2.14, "lat": 48.75}, {"num": 5, "nom": "UGOLF Albi Château de Lasbordes", "reseau": "UGOLF", "lon": 2.17, "lat": 43.93}, {"num": 6, "nom": "UGOLF Toulouse Téoula", "reseau": "UGOLF", "lon": 1.25, "lat": 43.55}, {"num": 7, "nom": "UGOLF Las Martines", "reseau": "UGOLF", "lon": 1.08, "lat": 43.62}, {"num": 8, "nom": "UGOLF Forêt de Chantilly", "reseau": "UGOLF", "lon": 2.48, "lat": 49.19}, {"num": 9, "nom": "UGOLF Gadancourt", "reseau": "UGOLF", "lon": 1.86, "lat": 49.06}, {"num": 10, "nom": "UGOLF Sénart", "reseau": "UGOLF", "lon": 2.49, "lat": 48.62}, {"num": 11, "nom": "UGOLF Gif Chevry", "reseau": "UGOLF", "lon": 2.13, "lat": 48.7}, {"num": 12, "nom": "UGOLF Mionnay", "reseau": "UGOLF", "lon": 4.93, "lat": 45.9}, {"num": 13, "nom": "UGOLF Cicé-Blossac", "reseau": "UGOLF", "lon": -1.76, "lat": 48.04}, {"num": 14, "nom": "UGOLF Cergy-Vauréal", "reseau": "UGOLF", "lon": 2.03, "lat": 49.03}, {"num": 15, "nom": "UGOLF Château de Raray", "reseau": "UGOLF", "lon": 2.72, "lat": 49.25}, {"num": 16, "nom": "UGOLF Les Templiers", "reseau": "UGOLF", "lon": 2.11, "lat": 49.13}, {"num": 17, "nom": "UGOLF Reims Bezannes", "reseau": "UGOLF", "lon": 3.98, "lat": 49.22}, {"num": 18, "nom": "UGOLF Mennecy Chevannes", "reseau": "UGOLF", "lon": 2.43, "lat": 48.53}, {"num": 19, "nom": "UGOLF Rosny-Sous-Bois", "reseau": "UGOLF", "lon": 2.49, "lat": 48.87}, {"num": 20, "nom": "UGOLF Toulouse Lou Verdaï", "reseau": "UGOLF", "lon": 1.36, "lat": 43.52}, {"num": 21, "nom": "UGOLF Béthemont", "reseau": "UGOLF", "lon": 2.02, "lat": 48.92}, {"num": 22, "nom": "UGOLF Bourges", "reseau": "UGOLF", "lon": 2.38, "lat": 47.08}, {"num": 23, "nom": "UGOLF Verrières-le-Buisson", "reseau": "UGOLF", "lon": 2.27, "lat": 48.74}, {"num": 24, "nom": "UGOLF Saint-Ouen l’Aumône", "reseau": "UGOLF", "lon": 2.11, "lat": 49.05}, {"num": 25, "nom": "UGOLF Paris Val d’Europe", "reseau": "UGOLF", "lon": 2.79, "lat": 48.86}, {"num": 26, "nom": "UGOLF Château de Cély", "reseau": "UGOLF", "lon": 2.52, "lat": 48.46}, {"num": 27, "nom": "UGOLF Ozoir-la-Ferrière", "reseau": "UGOLF", "lon": 2.68, "lat": 48.76}, {"num": 28, "nom": "UGOLF Bordeaux Villenave d’Ornon", "reseau": "UGOLF", "lon": -0.56, "lat": 44.78}, {"num": 29, "nom": "UGOLF Etangs de Fiac", "reseau": "UGOLF", "lon": 1.92, "lat": 43.68}, {"num": 30, "nom": "UGOLF Bordeaux Cameyrac", "reseau": "UGOLF", "lon": -0.39, "lat": 44.89}, {"num": 31, "nom": "UGOLF Toulouse Seilh", "reseau": "UGOLF", "lon": 1.36, "lat": 43.7}, {"num": 32, "nom": "UGOLF Avignon Châteaublanc", "reseau": "UGOLF", "lon": 4.86, "lat": 43.93}, {"num": 33, "nom": "UGOLF Château de Rochefort", "reseau": "UGOLF", "lon": 2.14, "lat": 48.59}, {"num": 34, "nom": "UGOLF Nantes Carquefou", "reseau": "UGOLF", "lon": -1.48, "lat": 47.3}, {"num": 35, "nom": "UGOLF Toulouse La Ramée", "reseau": "UGOLF", "lon": 1.35, "lat": 43.57}, {"num": 36, "nom": "UGOLF Saint-Germain-Lès-Corbeil", "reseau": "UGOLF", "lon": 2.49, "lat": 48.62}, {"num": 37, "nom": "UGOLF Stade Français Courson", "reseau": "UGOLF", "lon": 2.13, "lat": 48.6}, {"num": 38, "nom": "UGOLF d’Ormesson", "reseau": "UGOLF", "lon": 2.54, "lat": 48.78}, {"num": 39, "nom": "UGOLF Feucherolles", "reseau": "UGOLF", "lon": 1.98, "lat": 48.88}, {"num": 40, "nom": "UGOLF Apremont", "reseau": "UGOLF", "lon": 2.51, "lat": 49.22}, {"num": 41, "nom": "UGOLF Gonesse", "reseau": "UGOLF", "lon": 2.45, "lat": 48.99}, {"num": 42, "nom": "UGOLF International de Roissy", "reseau": "UGOLF", "lon": 2.54, "lat": 49.01}, {"num": 43, "nom": "Golf Bluegreen Grand Rodez", "reseau": "Bluegreen", "lon": 2.57, "lat": 44.39}, {"num": 44, "nom": "Golf Bluegreen Savenay", "reseau": "Bluegreen", "lon": -1.94, "lat": 47.35}, {"num": 45, "nom": "Golf Bluegreen Marolles-en-Brie", "reseau": "Bluegreen", "lon": 2.55, "lat": 48.73}, {"num": 46, "nom": "Golf Bluegreen Grand Lyon Chassieu", "reseau": "Bluegreen", "lon": 4.99, "lat": 45.73}, {"num": 47, "nom": "Golf Bluegreen Saint-Etienne", "reseau": "Bluegreen", "lon": 4.42, "lat": 45.43}, {"num": 48, "nom": "Golf Bluegreen Quetigny Grand Dijon", "reseau": "Bluegreen", "lon": 5.1, "lat": 47.32}, {"num": 49, "nom": "Golf Bluegreen Bordeaux-Lac", "reseau": "Bluegreen", "lon": -0.58, "lat": 44.89}, {"num": 50, "nom": "Golf Bluegreen Rennes Saint Jacques", "reseau": "Bluegreen", "lon": -1.72, "lat": 48.07}, {"num": 51, "nom": "Golf Bluegreen Lac au Duc", "reseau": "Bluegreen", "lon": -2.43, "lat": 47.94}, {"num": 52, "nom": "Golf Bluegreen Angers - La Perrière", "reseau": "Bluegreen", "lon": -0.47, "lat": 47.53}, {"num": 53, "nom": "Golf Bluegreen La Domangère", "reseau": "Bluegreen", "lon": -1.39, "lat": 46.6}, {"num": 54, "nom": "Golf Bluegreen Mazières-en-Gâtine", "reseau": "Bluegreen", "lon": -0.32, "lat": 46.53}, {"num": 55, "nom": "Golf Bluegreen Guerville", "reseau": "Bluegreen", "lon": 1.76, "lat": 48.94}, {"num": 56, "nom": "Golf Bluegreen Rueil-Malmaison", "reseau": "Bluegreen", "lon": 2.18, "lat": 48.87}, {"num": 57, "nom": "Golf Bluegreen Pessac", "reseau": "Bluegreen", "lon": -0.69, "lat": 44.79}, {"num": 58, "nom": "Golf Bluegreen Grenoble Seyssins", "reseau": "Bluegreen", "lon": 5.69, "lat": 45.16}, {"num": 59, "nom": "Golf Bluegreen Villennes-sur-Seine", "reseau": "Bluegreen", "lon": 1.99, "lat": 48.94}, {"num": 60, "nom": "Golf Bluegreen Saint-Quentin en Yvelines", "reseau": "Bluegreen", "lon": 2.05, "lat": 48.78}, {"num": 61, "nom": "Golf Bluegreen l’Ailette", "reseau": "Bluegreen", "lon": 3.7, "lat": 49.47}, {"num": 62, "nom": "Golf Bluegreen Tours Ardrée", "reseau": "Bluegreen", "lon": 0.64, "lat": 47.45}, {"num": 63, "nom": "Golf Bluegreen Val d’Amour", "reseau": "Bluegreen", "lon": 5.65, "lat": 46.94}, {"num": 64, "nom": "Golf Bluegreen Saint-Aubin", "reseau": "Bluegreen", "lon": 2.15, "lat": 48.72}, {"num": 65, "nom": "Golf Bluegreen Grenoble-Bresson", "reseau": "Bluegreen", "lon": 5.74, "lat": 45.14}, {"num": 66, "nom": "Golf Bluegreen Pau Artiguelouve", "reseau": "Bluegreen", "lon": -0.48, "lat": 43.32}, {"num": 67, "nom": "Golf Bluegreen Niort-Romagné", "reseau": "Bluegreen", "lon": -0.43, "lat": 46.31}, {"num": 68, "nom": "Golf Bluegreen Nantes-Erdre", "reseau": "Bluegreen", "lon": -1.57, "lat": 47.28}];
+const map = L.map('map');
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+  maxZoom: 19,
+  attribution: '&copy; OpenStreetMap'
+}).addTo(map);
+
+const markersLayer = L.layerGroup().addTo(map);
+let markerByNum = new Map();
+
+function colorFor(r) { return r.reseau === 'UGOLF' ? '#218739' : '#1f65c9'; }
+function iconFor(r) {
+  return L.divIcon({
+    html:`<div class="num-marker" style="background:${colorFor(r)}">${r.num}</div>`,
+    className:'',
+    iconSize:[28,28],
+    iconAnchor:[14,14]
+  });
+}
+function directionsUrl(r) {
+  return `https://www.google.com/maps/search/?api=1&query=${r.lat},${r.lon}`;
+}
+function filtered() {
+  const q = document.getElementById('search').value.trim().toLowerCase();
+  const showU = document.getElementById('ugolf').checked;
+  const showB = document.getElementById('bluegreen').checked;
+  return data.filter(r => (r.reseau==='UGOLF'?showU:showB) && (!q || String(r.num)===q || r.nom.toLowerCase().includes(q)));
+}
+function render() {
+  const items = filtered();
+  markersLayer.clearLayers();
+  markerByNum.clear();
+  const bounds = [];
+  for (const r of items) {
+    const m = L.marker([r.lat,r.lon], {icon:iconFor(r)})
+      .bindPopup(`<b>${r.num} - ${r.nom}</b><br>${r.reseau}<br><a target="_blank" href="${directionsUrl(r)}">Itinéraire Google Maps</a>`);
+    m.addTo(markersLayer);
+    markerByNum.set(r.num, m);
+    bounds.push([r.lat,r.lon]);
+  }
+  const list = document.getElementById('list');
+  list.innerHTML = items.sort((a,b)=>a.num-b.num).map(r => 
+    `<div class="card" onclick="focusNum(${r.num})"><span class="badge ${r.reseau}">${r.num}</span><b>${r.nom}</b><br><span class="small">${r.reseau}</span></div>`
+  ).join('');
+  if (bounds.length) map.fitBounds(bounds, {padding:[30,30]});
+}
+function focusNum(num) {
+  const m = markerByNum.get(num);
+  if (m) { map.setView(m.getLatLng(), 13); m.openPopup(); }
+}
+document.getElementById('search').addEventListener('input', render);
+document.getElementById('ugolf').addEventListener('change', render);
+document.getElementById('bluegreen').addEventListener('change', render);
+document.getElementById('viewFrance').onclick = () => map.setView([46.7,2.2],6);
+document.getElementById('viewIdf').onclick = () => map.setView([48.86,2.25],10);
+document.getElementById('viewOuest').onclick = () => map.setView([48.86,2.02],11);
+render();
+</script>
+</body>
+</html>
